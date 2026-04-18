@@ -5,18 +5,27 @@ const { handleVapiWebhook } = require("./vapiHandler"); // Import the handler
 const connectDB = require("./config/db");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 // Middleware to parse incoming JSON
 app.use(express.json());
 
-// 🌟 Look how clean this is!
-// When a POST request hits /webhook, send it directly to your handler function.
+// Serverless Database Connection Middleware
+// This ensures we connect to the DB before hitting the webhook
+app.use(async (req, res, next) => {
+  await connectDB();
+  next();
+});
+
+// Webhook endpoint
 app.post("/webhook", handleVapiWebhook);
 
-connectDB();
+// Only listen locally. Vercel handles the routing in production.
+if (process.env.NODE_ENV !== "production") {
+  app.listen(PORT, () => {
+    console.log(`Server is running on http://localhost:${PORT}`);
+  });
+}
 
-// Start the server
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-});
+// Export the app for Vercel
+module.exports = app;
